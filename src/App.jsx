@@ -138,6 +138,49 @@ export default function App() {
   const currentStep = WORKOUT_PLAN[currentIdx];
   const nextStep = WORKOUT_PLAN[currentIdx + 1];
 
+  // --- PWA INSTALLATION STATE ---
+  const [deferredPrompt, setDeferredPrompt] = useState(null);
+  const [isInstallable, setIsInstallable] = useState(false);
+
+  useEffect(() => {
+    // Listen for the event that indicates the PWA can be installed
+    const handleBeforeInstallPrompt = (e) => {
+      e.preventDefault(); // Prevent the default mini-infobar from appearing on mobile
+      setDeferredPrompt(e); // Save the event to trigger it later
+      setIsInstallable(true); // Show our custom install button
+    };
+
+    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+
+    // Listen for successful installation to hide the button
+    window.addEventListener('appinstalled', () => {
+      setIsInstallable(false);
+      setDeferredPrompt(null);
+      console.log('PWA was installed');
+    });
+
+    return () => {
+      window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+    };
+  }, []);
+
+  const handleInstallClick = async () => {
+    if (!deferredPrompt) return;
+    
+    // Show the native install prompt
+    deferredPrompt.prompt();
+    
+    // Wait for the user to respond to the prompt
+    const { outcome } = await deferredPrompt.userChoice;
+    
+    if (outcome === 'accepted') {
+      setIsInstallable(false); // Hide the button if they accepted
+    }
+    
+    // The prompt can only be used once, so discard it
+    setDeferredPrompt(null); 
+  };
+
   const goToNextStep = useCallback(() => {
     playBeep(1000, 0.5); // High pitch for transition
     const nextIdx = currentIdx + 1;
@@ -264,6 +307,11 @@ export default function App() {
 
   return (
     <div style={styles.container}>
+      {isInstallable && (
+        <button style={styles.installButton} onClick={handleInstallClick}>
+          Install App ⬇️
+        </button>
+      )}
       <h1 style={styles.title}>Calisthenics Circuit</h1>
       
       {!isFinished ? (
@@ -368,5 +416,19 @@ const styles = {
     maxWidth: '400px',
     boxShadow: '0 10px 25px rgba(0,0,0,0.5)',
     borderRadius: '12px'
-  }
+  },
+  installButton: {
+    position: 'absolute',
+    top: '20px',
+    right: '20px',
+    padding: '10px 15px',
+    backgroundColor: '#3182ce',
+    color: 'white',
+    border: 'none',
+    borderRadius: '8px',
+    fontWeight: 'bold',
+    cursor: 'pointer',
+    boxShadow: '0 4px 6px rgba(0,0,0,0.3)',
+    zIndex: 100,
+  },
 };
