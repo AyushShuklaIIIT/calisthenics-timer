@@ -5,6 +5,7 @@ const generateWorkout = () => {
   const add = (phase, name, timeOrReps, type = 'work', mode = 'time') => 
     seq.push({ phase, name, time: timeOrReps, type, mode });
 
+  // 1. WARM-UP
   add('Warm-up', 'Arm circles (Forward)', 30, 'work', 'time');
   add('Warm-up', 'Arm circles (Backward)', 30, 'work', 'time');
   add('Warm-up', 'Shoulder rolls (20 reps)', null, 'work', 'reps'); // Manual unit
@@ -14,6 +15,8 @@ const generateWorkout = () => {
   add('Warm-up', 'Light plank hold', 30, 'work', 'time');
   add('Transition', 'Rest before Main Workout', 60, 'rest', 'time');
 
+  // 2. MAIN WORKOUT
+  // Wall Walks (6 units, 1 unit = 1 rep)
   for (let i = 1; i <= 6; i++) {
     add('Main: Wall Walks', `Wall Walk (Rep ${i}/6)`, null, 'work', 'reps'); 
     if (i < 6) add('Main: Wall Walks', `Rest`, 75, 'rest', 'time');
@@ -61,10 +64,10 @@ const generateWorkout = () => {
   }
   add('Transition', 'Rest before Finishers', 120, 'rest', 'time');
 
-  // Tabata Sphinx Push-ups (Time-based, 8 rounds)
-  for (let i = 1; i <= 8; i++) {
-    add('Main: Tabata Sphinx', `Sphinx Push-ups (${i}/8)`, 20, 'work', 'time');
-    if (i < 8) add('Main: Tabata Sphinx', `Rest`, 10, 'rest', 'time');
+  // --- REPLACED: Forearm Plank (Time-based, 3 sets of 60 seconds) ---
+  for (let i = 1; i <= 3; i++) {
+    add('Main: Forearm Plank', `Forearm Plank (Set ${i}/3)`, 60, 'work', 'time');
+    if (i < 3) add('Main: Forearm Plank', `Rest`, 45, 'rest', 'time');
   }
   add('Transition', 'Rest before Twists', 120, 'rest', 'time');
 
@@ -135,9 +138,6 @@ export default function App() {
   const [stopwatchTime, setStopwatchTime] = useState(0);
   const [isManualRunning, setIsManualRunning] = useState(false);
 
-  const currentStep = WORKOUT_PLAN[currentIdx];
-  const nextStep = WORKOUT_PLAN[currentIdx + 1];
-
   // --- PWA INSTALLATION STATE ---
   const [deferredPrompt, setDeferredPrompt] = useState(null);
   const [isInstallable, setIsInstallable] = useState(false);
@@ -145,9 +145,9 @@ export default function App() {
   useEffect(() => {
     // Listen for the event that indicates the PWA can be installed
     const handleBeforeInstallPrompt = (e) => {
-      e.preventDefault(); // Prevent the default mini-infobar from appearing on mobile
-      setDeferredPrompt(e); // Save the event to trigger it later
-      setIsInstallable(true); // Show our custom install button
+      e.preventDefault(); 
+      setDeferredPrompt(e); 
+      setIsInstallable(true); 
     };
 
     window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
@@ -166,20 +166,16 @@ export default function App() {
 
   const handleInstallClick = async () => {
     if (!deferredPrompt) return;
-    
-    // Show the native install prompt
     deferredPrompt.prompt();
-    
-    // Wait for the user to respond to the prompt
     const { outcome } = await deferredPrompt.userChoice;
-    
     if (outcome === 'accepted') {
-      setIsInstallable(false); // Hide the button if they accepted
+      setIsInstallable(false); 
     }
-    
-    // The prompt can only be used once, so discard it
     setDeferredPrompt(null); 
   };
+
+  const currentStep = WORKOUT_PLAN[currentIdx];
+  const nextStep = WORKOUT_PLAN[currentIdx + 1];
 
   const goToNextStep = useCallback(() => {
     playBeep(1000, 0.5); // High pitch for transition
@@ -192,12 +188,10 @@ export default function App() {
       if (step.mode === 'time') {
         setTimeLeft(step.time);
         setIsManualRunning(false);
-        // Auto-start timer if we just transitioned
         setIsTimerRunning(true); 
       } else if (step.mode === 'reps') {
         setStopwatchTime(0);
         setIsTimerRunning(false);
-        // Wait for user to manually start rep-based exercises
         setIsManualRunning(false);
       }
     } else {
@@ -205,7 +199,7 @@ export default function App() {
       setIsTimerRunning(false);
       setIsManualRunning(false);
     }
-  }, [currentIdx]); // Removed playBeep from dependencies since it's outside the component
+  }, [currentIdx]);
 
   // --- EFFECT: Countdown Timer (for time-based steps) ---
   useEffect(() => {
@@ -252,7 +246,7 @@ export default function App() {
         <button 
           style={styles.button(isTimerRunning ? '#e53e3e' : '#48bb78')} 
           onClick={() => {
-            if (!isTimerRunning) playBeep(1200, 0.1, 0.2); // Tiny chirp on Start
+            if (!isTimerRunning) playBeep(1200, 0.1, 0.2); // Tiny chirp
             setIsTimerRunning(!isTimerRunning);
           }}
         >
@@ -312,6 +306,7 @@ export default function App() {
           Install App ⬇️
         </button>
       )}
+
       <h1 style={styles.title}>Calisthenics Circuit</h1>
       
       {!isFinished ? (
@@ -335,9 +330,22 @@ export default function App() {
       ) : (
         <div style={styles.card('work', 'time')}>
           <h2>Workout Complete!</h2>
-          <p>Great job crushing that 1-hour circuit.</p>
+          <p>Great job crushing that circuit.</p>
         </div>
       )}
+
+      {/* --- SOUNDCLOUD MUSIC PLAYER --- */}
+      <div style={styles.musicContainer}>
+        <iframe 
+          width="100%" 
+          height="166" 
+          scrolling="no" 
+          frameBorder="no" 
+          allow="autoplay" 
+          style={{ borderRadius: '12px' }}
+          src="https://w.soundcloud.com/player/?url=https%3A//api.soundcloud.com/playlists/1252155700&color=%232b6cb0&auto_play=false&hide_related=false&show_comments=false&show_user=false&show_reposts=false&show_teaser=false">
+        </iframe>
+      </div>
     </div>
   );
 }
@@ -353,7 +361,22 @@ const styles = {
     backgroundColor: '#121212',
     color: '#ffffff',
     padding: '20px',
-    boxSizing: 'border-box'
+    boxSizing: 'border-box',
+    position: 'relative'
+  },
+  installButton: {
+    position: 'absolute',
+    top: '20px',
+    right: '20px',
+    padding: '10px 15px',
+    backgroundColor: '#3182ce',
+    color: 'white',
+    border: 'none',
+    borderRadius: '8px',
+    fontWeight: 'bold',
+    cursor: 'pointer',
+    boxShadow: '0 4px 6px rgba(0,0,0,0.3)',
+    zIndex: 100,
   },
   title: { fontSize: '24px', marginBottom: '20px', color: '#888' },
   card: (type, mode) => ({
@@ -416,19 +439,5 @@ const styles = {
     maxWidth: '400px',
     boxShadow: '0 10px 25px rgba(0,0,0,0.5)',
     borderRadius: '12px'
-  },
-  installButton: {
-    position: 'absolute',
-    top: '20px',
-    right: '20px',
-    padding: '10px 15px',
-    backgroundColor: '#3182ce',
-    color: 'white',
-    border: 'none',
-    borderRadius: '8px',
-    fontWeight: 'bold',
-    cursor: 'pointer',
-    boxShadow: '0 4px 6px rgba(0,0,0,0.3)',
-    zIndex: 100,
-  },
+  }
 };
